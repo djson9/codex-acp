@@ -99,10 +99,17 @@ export async function legacySetSessionModel(
 export type SessionSteerRequest = {
     sessionId: SessionId;
     prompt: ContentBlock[];
+    _meta?: {
+        [key: string]: unknown;
+        steering?: {
+            idleBehavior?: "promptRequired";
+        };
+    } | null;
 }
 
 export type SessionSteeringResponse = {
-    outcome: "injected" | "startedNewTurn" | "failed";
+    outcome: "injected" | "startedNewTurn" | "failed" | "promptRequired";
+    reason?: "noRunningTurn";
 }
 
 export type SessionSteeringExtRequest = {

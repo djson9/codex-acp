@@ -1254,6 +1254,9 @@ export class CodexAcpServer {
                 return {outcome: "injected"};
             }
         }
+        if (params._meta?.steering?.idleBehavior === "promptRequired") {
+            return {outcome: "promptRequired", reason: "noRunningTurn"};
+        }
         return await this.startNewTurnFromSteering(params);
     }
 
@@ -1431,12 +1434,29 @@ export class CodexAcpServer {
     private parseSessionSteerParams(params: Record<string, unknown>): SessionSteerRequest {
         const sessionId = params["sessionId"];
         const prompt = params["prompt"];
+        const meta = params["_meta"];
         if (typeof sessionId !== "string" || !Array.isArray(prompt)) {
             throw RequestError.invalidParams();
         }
-        return {
+        const steering = meta && typeof meta === "object"
+            ? (meta as Record<string, unknown>)["steering"]
+            : undefined;
+        const idleBehavior = steering && typeof steering === "object"
+            ? (steering as Record<string, unknown>)["idleBehavior"]
+            : undefined;
+        if (idleBehavior !== undefined && idleBehavior !== "promptRequired") {
+            throw RequestError.invalidParams(undefined, "unsupported steering idleBehavior");
+        }
+        const request = {
             sessionId: sessionId,
             prompt: prompt as acp.ContentBlock[],
+        };
+        if (meta === undefined) {
+            return request;
+        }
+        return {
+            ...request,
+            _meta: meta as Exclude<SessionSteerRequest["_meta"], undefined>,
         };
     }
 
